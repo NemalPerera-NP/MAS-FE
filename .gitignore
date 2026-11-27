@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+dist/
+node_modules/
+.vercel/
+__pycache__/
+.pytest_cache/
+.venv/
+.venv*/
+.streamlit/secrets.toml
+.DS_Store
