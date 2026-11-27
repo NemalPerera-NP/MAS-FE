@@ -3,96 +3,145 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f4f2ec">
-    <title>HVAC Control Lab</title>
+    <meta name="theme-color" content="#f3f6fa">
+    <title>Smart Building Control Centre</title>
     <link rel="stylesheet" href="./style.css">
     <link rel="stylesheet" href="./dashboard.css">
+    <link rel="stylesheet" href="./styles/responsive.css">
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="./">HVAC <span>Control Lab</span></a>
-      <div id="connection" class="connection"><i></i><span>Connecting to API</span></div>
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">▦</span> Smart Building <span>Control Centre</span></a>
+      <div id="connection" class="connection"><i></i><span>Connecting to building</span></div>
     </header>
-    <main>
+    <section id="evaluator-access" class="panel evaluator-access" hidden>
+      <h1>Evaluator access</h1>
+      <form id="evaluator-form">
+        <label>Access key <input id="evaluator-key" type="password" required autocomplete="off"></label>
+        <button class="primary">Unlock dashboard</button>
+      </form>
+      <p id="evaluator-status" role="status"></p>
+    </section>
+    <main id="dashboard" hidden>
       <section class="intro">
-        <p class="eyebrow">LIVE MULTI-AGENT BUILDING SIMULATOR</p>
-        <h1>Watch agents<br>share the load.</h1>
-        <p class="lede">Explore a six-zone building controlled by SPADE agents. Step the live simulation, inspect their decisions and messages, and run experiments against the connected backend.</p>
+        <div><p class="eyebrow">BUILDING SIMULATION · MULTI-AGENT SYSTEM</p><h1>Small decisions. Shared comfort.</h1>
+        <p class="lede">Explore how independent room agents keep people comfortable while sharing limited electricity.</p></div>
+        <button class="secondary" id="help-toggle" aria-expanded="false" aria-controls="getting-started">How it works</button>
       </section>
-
+      <aside class="panel onboarding" id="getting-started" hidden>
+        <h2>Your first building simulation</h2><ol><li><b>Choose a situation.</b> Start with Morning arrival to see rooms respond to people.</li><li><b>Advance five minutes.</b> Agents observe each room and request an equipment setting.</li><li><b>Follow a decision.</b> See what was requested, what was allowed, and what actually ran.</li></ol>
+        <p>Each step represents five simulated minutes. Playback speed changes how often steps run. All situations use the same agents; outcomes come from their recorded decisions.</p>
+        <div class="system-cycle"><span>People &amp; weather</span><span>Room decisions</span><span>Sharing &amp; negotiation</span><span>Equipment &amp; feedback</span></div>
+      </aside>
       <nav class="tabs" aria-label="Dashboard sections">
-        <button class="tab active" data-view="building">Building</button>
-        <button class="tab" data-view="experiments">Live experiments</button>
-        <button class="tab" data-view="activity">Agent activity</button>
-        <button class="tab" data-view="tools">Controls &amp; export</button>
+        <button class="tab active" data-view="building" aria-current="page">Live building</button>
+        <button class="tab" data-view="experiments">Compare strategies</button>
+        <button class="tab" data-view="activity">Agent evidence</button>
+        <button class="tab" data-view="agents">Agents &amp; connections</button>
+        <button class="tab" data-view="tools">Advanced &amp; export</button>
       </nav>
+      <section id="service-status" class="service-status panel" role="status"><div><h2 id="service-title">Connecting to your building</h2><p id="service-message">Waiting for the latest simulation state. Controls become available when the connection is ready.</p></div><button id="retry-connection" class="secondary">Retry connection</button></section>
       <div id="notice" class="notice" role="status" hidden></div>
 
+      <p id="refresh-status" class="subtle" role="status">Connecting to current state…</p>
+      <section class="view" id="view-agents" hidden><div class="section-heading"><div><p class="eyebrow">THE PEOPLE BEHIND THE DECISIONS · SOFTWARE AGENTS</p><h2>Meet the agent team</h2></div><button class="secondary" id="refresh-agents">Refresh agent health</button></div><div id="agent-directory"><p class="empty-state">Open this view to load the configured agent team.</p></div></section>
       <section class="view" id="view-building">
         <div class="controls panel">
-          <label>SCENARIO<select id="scenario-select"></select></label>
+          <label>Building situation<select id="scenario-select"></select></label>
           <div><span class="label">SIMULATION TIME</span><strong id="sim-time">—</strong></div>
-          <button id="reset-run" class="secondary">Start scenario</button>
-          <button id="step" class="primary" disabled>Advance 5 minutes <span>→</span></button>
+          <button id="reset-run" class="secondary">Start new run</button>
+          <button id="step" class="primary" disabled>Next 5 minutes</button>
           <button id="toggle-run" class="secondary" disabled>Run automatically</button>
+          <label>Time between steps<select id="speed-select"><option value="0.5">Fast · 0.5 s</option><option value="1">1 s</option><option value="2" selected>2 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label>
         </div>
+        <article id="execution-status" class="panel execution-status" role="status"><h2>Waiting for an interval</h2></article>
+        <div class="scenario-context"><p id="scenario-description">Choose a situation to see what will change and what to watch.</p><small>Starting a new run resets the shared building. Each completed step advances five simulated minutes.</small></div>
+        <section class="panel guide-panel"><div><p class="eyebrow">EXPLORE THE SYSTEM</p><h2>Choose something to observe</h2></div><div id="guided-situations" class="guide-options"></div><p id="guide-description" class="subtle">Choose a guide to preview a situation. Then start a new run; the agents determine the outcome.</p></section>
         <div class="summary-grid">
-          <article class="metric panel"><span class="label">AGENT RUNTIME</span><strong id="agent-status">Waiting</strong><small id="agent-count">Checking connected agents</small></article>
-          <article class="metric panel"><span class="label">BUILDING POWER</span><strong id="power">—</strong><small>Demand / shared cap</small></article>
-          <article class="metric panel"><span class="label">ENERGY</span><strong id="energy">—</strong><small>Current run total</small></article>
+          <article class="metric panel"><span class="label">AGENT TEAM</span><strong id="agent-status">Waiting</strong><small id="agent-count">Checking connected agents</small></article>
+          <article class="metric panel"><span class="label">ELECTRICITY NOW</span><strong id="power">—</strong><small>Demand / building limit</small></article>
+          <article class="metric panel"><span class="label">ENERGY USED</span><strong id="energy">—</strong><small>Current run total</small></article>
+          <article class="metric panel"><span class="label">PEOPLE IN BUILDING</span><strong id="occupancy-summary">—</strong><small>Actual / planned occupancy</small></article>
+          <article class="metric panel"><span class="label">OUTDOOR CONDITIONS</span><strong id="outdoor-summary">—</strong><small id="humidity-summary">—% RH</small></article>
+          <article class="metric panel"><span class="label">ABOVE PLANNED OCCUPANCY</span><strong id="overdesign-summary">—</strong><small>Actual count exceeds design</small></article>
         </div>
-        <div class="section-heading"><div><p class="eyebrow">SIX INDEPENDENT UNITS</p><h2>Building overview</h2></div><span class="subtle">Select a room to inspect its live reading</span></div>
-        <div id="rooms" class="room-grid"></div>
+
+        <div class="section-heading"><div><p class="eyebrow">YOUR BUILDING</p><h2>Rooms at a glance</h2></div><span class="subtle">Select a room to follow its agent</span></div>
+        <div class="building-layout"><div><div id="rooms" class="room-grid"><p class="empty-state">Room readings will appear when the building connects.</p></div></div>
+        <aside class="panel condition-panel"><p class="eyebrow">LIVE SUMMARY</p><h3>What needs attention?</h3><div id="current-conditions"><p class="subtle">Waiting for current room conditions.</p></div><div class="quick-actions"><button class="secondary" data-editor="occupancy-form">Change people</button><button class="secondary" data-editor="environment-form">Adjust power or weather</button><button class="secondary" data-editor="fault-form">Try an equipment fault</button></div></aside></div>
+        <article class="panel feature-panel"><div class="section-heading"><div><p class="eyebrow">EVIDENCE FROM THIS RUN</p><h2>What are the agents demonstrating?</h2></div><span class="subtle">Historical observations · select a feature to inspect its supporting records</span></div><div id="feature-monitor" class="feature-grid"></div></article>
+        <details id="live-controls" class="panel live-controls"><summary>Try a change in the building <span>People, weather, power &amp; equipment</span></summary><p class="subtle">Change the environment and let the agents respond. Queued changes apply when the next simulation step completes.</p><div class="schedule-control"><label>Apply at simulated minute (optional)<input id="apply-minute" type="number" min="0" step="5" placeholder="Next available interval"></label><p id="schedule-preview" class="subtle">Changes apply at the next five-minute boundary. The committed result appears after that interval completes.</p></div><div class="tool-grid" id="live-editors">          <form id="occupancy-form" class="panel tool-form"><h3>People in a room</h3><div id="occupancy-current" class="editor-context">Select a room to see its current and planned occupancy.</div><label>Room<select id="occupancy-zone"></select></label>
+            <label>Change<select id="occupancy-kind"><option value="arrival">Unexpected arrival</option><option value="departure">Departure</option><option value="set">Set room total</option><option value="temporary_add">Temporary group</option><option value="transfer">Transfer from another room</option><option value="restore_schedule">Restore scenario schedule</option></select></label>
+            <label id="occupancy-source-label" hidden>Transfer from<select id="occupancy-source"></select></label>
+            <label id="occupancy-count-label">People<input id="occupancy-count" type="number" min="1" max="1000" step="1" value="1"></label>
+            <label id="occupancy-duration-label" hidden>Group duration (minutes)<input id="occupancy-duration" type="number" min="5" max="1440" step="5" value="30"></label>
+            <div class="occupancy-presets" aria-label="Set room occupancy"><button type="button" class="preset" data-occupants="0">0</button><button type="button" class="preset" data-occupants="1">1</button><button type="button" class="preset" data-occupants="5">5</button><button type="button" class="preset" data-occupants="10">10</button><button type="button" class="preset" data-occupants="25">25</button><button type="button" class="preset" data-occupants="40">40</button></div><p id="occupancy-preview" class="subtle" aria-live="polite">Current occupancy will be shown when the run loads.</p>
+            <button class="secondary" type="submit">Schedule occupancy change</button><small>Arrivals, departures and transfers persist until the scenario schedule is restored. Temporary groups leave automatically.</small></form>          <form id="environment-form" class="panel tool-form"><h3>Power &amp; outdoor conditions</h3><label>Electricity limit (kW, optional)<input id="env-cap" type="number" min="0.1" max="60" step="0.5" placeholder="Leave blank to keep current limit"></label><label>Outdoor temperature (°F, optional)<input id="env-outdoor" type="number" min="-60" max="150" step="1" placeholder="Leave blank to keep current temperature"></label><label>Outdoor relative humidity (%, optional)<input id="env-humidity" type="number" min="0" max="100" step="1" placeholder="Leave blank to keep current humidity"></label><button class="secondary" type="submit">Schedule change</button><small>Only fields you enter are changed. Changes apply at the next simulation interval.</small></form>          <form id="fault-form" class="panel tool-form"><h3>Equipment health</h3><label>Equipment<select id="fault-unit"></select></label>
+            <label>Fault<select id="fault-kind"><option value="cooling_degradation">Cooling degradation</option><option value="cool1_failure">Low cooling stage failure</option><option value="cool2_failure">High cooling stage failure</option><option value="heating_degradation">Heating degradation</option><option value="offline">Unit offline</option><option value="room_sensor_bias">Room sensor bias</option><option value="supply_sensor_bias">Supply sensor bias</option><option value="clear">Clear faults</option></select></label>
+            <label><span id="fault-magnitude-label">Remaining capacity (%)</span><input id="fault-magnitude" type="number" min="0" max="100" step="5" value="15"></label><small id="fault-magnitude-help">15% remaining means 85% capacity lost.</small><button class="secondary" type="submit">Schedule fault</button></form>          <form id="room-condition-form" class="panel tool-form"><h3>Room temperature &amp; comfort</h3><label>Zone<select id="environment-zone"></select></label><label>Physical room temperature (°F, optional)<input id="env-zone-temp" type="number" min="40" max="120" step="0.1" placeholder="Requires simulation paused"></label><label>Occupied heating target (°F, optional)<input id="setpoint-heat" type="number" min="40" max="100" step="0.1" placeholder="Leave blank to keep current"></label><label>Occupied cooling target (°F, optional)<input id="setpoint-cool" type="number" min="40" max="100" step="0.1" placeholder="Leave blank to keep current"></label><button class="secondary" type="submit">Schedule room change</button></form></div>
+        <article class="queue-panel"><h3>Your scheduled changes</h3><p class="subtle">Queued means accepted for a future step. Applied means the simulation committed the change. A temporary visit may have ended by the displayed snapshot; interval history records its occupancy.</p><div id="intervention-list" class="table-wrap"></div></article></details>
+        <article class="panel decision" id="decision"><p class="eyebrow">FOLLOW A DECISION</p><h2>See why an agent acts</h2><p>Connect the building, then advance one step to see a recorded decision.</p></article>
         <section class="detail-grid">
-          <article class="panel detail" id="room-detail"></article>
-          <article class="panel chart"><div class="chart-head"><div><p class="eyebrow">RECENT ACTIONS</p><h2>Room temperature history</h2></div><span>°F</span></div><div id="history" class="history"></div></article>
+          <article class="panel detail" id="room-detail"><h2>Room details</h2><p class="subtle">Select a connected room to inspect its conditions.</p></article>
+          <article class="panel chart"><div class="chart-head"><div><p class="eyebrow">RECENT ACTIONS</p><h2>Room response over time</h2></div><span>°F</span></div><div id="history" class="history"><p class="empty-state">Two completed steps are needed to draw a history.</p></div></article>
         </section>
-        <article class="panel decision" id="decision"></article>
-        <details class="agents panel"><summary>How the agents work together</summary><ol><li><b>Gateway</b> routes observations and decisions between the API and agents.</li><li><b>Six unit agents</b> choose equipment stages for their rooms.</li><li><b>Area agents</b> add occupancy and local comfort context.</li><li><b>Power agent</b> checks requests against the shared electricity limit.</li><li><b>Negotiation</b> lets unit agents offer swaps when power is constrained.</li><li><b>Diagnostic agent</b> detects persistent equipment and comfort problems.</li><li><b>Weather agent</b> shares current outdoor conditions and forecast.</li></ol></details>
+        <article class="panel timeline-panel" id="evidence-panel"><div class="section-heading"><div><p class="eyebrow">OBSERVATION · DECISION · ACTION · OUTCOME</p><h2>What is the MAS doing?</h2></div><button id="clear-feature" class="secondary" hidden>Show all evidence</button></div><p id="evidence-filter" class="subtle">Recorded events from the current run. Expand an event for its source and linked records.</p><div id="causal-timeline"><p class="empty-state">Advance a step to begin the story.</p></div></article>
+        <details class="agents panel"><summary>How the agents work together</summary><ol><li><b>Gateway</b> routes observations and decisions between the API and agents.</li><li><b>Unit agents</b> choose feasible equipment stages for their zones.</li><li><b>Area agents</b> add occupancy and local comfort context.</li><li><b>Power agent</b> checks requests against the shared electricity limit.</li><li><b>Negotiation</b> lets unit agents offer swaps when power is constrained.</li><li><b>Diagnostic agent</b> detects persistent equipment and comfort problems.</li><li><b>Weather agent</b> shares current outdoor conditions and forecast.</li></ol></details>
       </section>
 
       <section class="view" id="view-experiments" hidden>
-        <div class="section-heading"><div><p class="eyebrow">RUN AGAINST THE CONNECTED MAS</p><h2>Live experiments</h2></div></div>
-        <p class="lede compact">Each comparison advances the actual backend simulator and SPADE agents. Progress and results update here while the trials run.</p>
+        <div class="section-heading"><div><p class="eyebrow">RUN AGAINST THE CONNECTED MAS</p><h2>Compare building strategies</h2></div></div>
+        <p class="lede compact">Ask a question, run matched trials, and compare measured results. Comparisons temporarily pause the live building. A result can support a claim or show that more evidence is needed.</p>
         <article class="panel experiment-form">
-          <label>QUESTION<select id="experiment-scenario">
-            <option value="butterfly">Butterfly effect</option><option value="emergence">Emergent behaviour</option>
+          <label>What would you like to investigate?<select id="experiment-scenario">
+            <option value="butterfly">Can a small change affect other rooms? · Butterfly effect</option><option value="emergence">How does shared behaviour develop? · Emergence</option>
             <option value="cooling_failure">Cooling fault detection</option><option value="heating_failure">Heating fault detection</option>
+            <option value="sensor_observation">Sensor-only observation</option>
           </select></label>
           <p id="experiment-description" class="subtle"></p>
-          <div class="form-grid"><label>Intervals per trial<input id="experiment-steps" type="number" min="3" max="120" value="20"></label>
-            <label>Shared power budget (kW)<input id="experiment-cap" type="number" min="1" max="60" step="0.5" value="11"></label>
-            <label id="perturbation-field">B1 temperature increase (°F)<input id="experiment-perturbation" type="number" min="0.01" max="1" step="0.01" value="0.2"></label>
+          <div class="form-grid"><label>Five-minute steps per trial<input id="experiment-steps" type="number" min="3" max="120" value="20"></label>
+            <label>Building electricity limit (optional, kW)<input id="experiment-cap" type="number" min="1" max="60" step="0.5" placeholder="Use scenario or live cap"></label>
+            <label class="inline-control"><input id="compare-current" type="checkbox">Compare from current paused building state</label>
+          </div>
+          <div id="disturbance-controls" class="form-grid">
+            <label>Disturbance<select id="experiment-disturbance-kind"><option value="temperature">Small physical temperature change</option><option value="occupancy_pulse">Temporary extra people</option><option value="occupancy_transition">Change the room occupant count</option><option value="sensor">Change a sensor reading only</option></select></label>
+            <label>Zone<select id="experiment-zone"></select></label>
+            <label id="disturbance-delta-label">Temperature change (°F)<input id="disturbance-delta" type="number" min="-5" max="5" step="0.01" value="0.2" required></label>
+            <label id="disturbance-count-label" hidden>Occupants<input id="disturbance-count" type="number" min="0" max="1000" step="1" value="1"></label>
+            <label id="disturbance-duration-label" hidden>Visit duration (minutes)<input id="disturbance-duration" type="number" min="5" max="1440" step="5" value="30"></label>
+            <label id="sensor-field-label" hidden>Sensor reading<select id="sensor-field"><option value="avgTemp">Room temperature</option><option value="supplyTemp">Supply temperature</option></select></label>
           </div>
           <p class="subtle" id="experiment-trials"></p>
-          <button class="primary" id="run-experiment" disabled>Run live comparison</button>
+          <button class="primary" id="run-experiment" disabled>Run comparison</button>
           <div id="experiment-progress" class="progress-area" hidden></div>
           <div id="experiment-result"></div>
         </article>
       </section>
 
       <section class="view" id="view-activity" hidden>
-        <div class="section-heading"><div><p class="eyebrow">EVIDENCE FROM THE CURRENT RUN</p><h2>Agent activity</h2></div><button class="secondary" id="refresh-activity">Refresh</button></div>
-        <article class="panel table-panel"><h3>Recent XMPP messages</h3><div class="table-wrap"><table><thead><tr><th>Step</th><th>From</th><th>To</th><th>Protocol</th><th>Message</th></tr></thead><tbody id="messages"></tbody></table></div></article>
+        <div class="section-heading"><div><p class="eyebrow">EVIDENCE FROM THE CURRENT RUN</p><h2>Behind the room decisions</h2></div><button class="secondary" id="refresh-activity">Refresh</button></div>
+        <article class="panel table-panel"><h3>Negotiation conversations</h3><p class="subtle">Offers and outcomes are grouped by their recorded conversation. An agreement is distinct from a committed equipment action.</p><div id="negotiations"></div></article><article class="panel table-panel"><h3>Agent messages</h3><p id="activity-coverage" class="subtle"></p><button id="load-more-activity" class="secondary">Load more message history</button><p class="subtle">One row represents one logical message. Delivery stages are grouped; expand technical details to inspect raw lifecycle records.</p><div class="table-wrap"><table><thead><tr><th>Step</th><th>From</th><th>To</th><th>Protocol</th><th>Message</th></tr></thead><tbody id="messages"></tbody></table></div></article>
         <article class="panel table-panel"><h3>Diagnostic and coordination events</h3><div class="table-wrap"><table><thead><tr><th>Step</th><th>Unit</th><th>Event</th><th>Status</th></tr></thead><tbody id="events"></tbody></table></div></article>
+
       </section>
 
       <section class="view" id="view-tools" hidden>
-        <div class="section-heading"><div><p class="eyebrow">ADVANCED CONTROLS</p><h2>Change the live scenario</h2></div></div>
+        <div class="section-heading"><div><p class="eyebrow">ADVANCED CONTROLS</p><h2>Advanced observation tools &amp; export</h2><p class="subtle">These tools change what agents observe. They do not directly change the physical room or demonstrate an autonomous equipment decision.</p></div></div>
         <div class="tool-grid">
-          <form id="override-form" class="panel tool-form"><h3>Edit the next observation</h3><label>Unit<select id="override-unit"></select></label>
-            <label>Room temperature (°F)<input id="override-temp" type="number" min="-60" max="165" step="0.1"></label>
-            <label>Unit stage<select id="override-mode"><option>OFF</option><option>FAN</option><option>COOL1</option><option>COOL2</option><option>HEAT1</option><option>HEAT2</option></select></label>
-            <label>Consecutive packets<input id="override-repeats" type="number" min="1" max="240" value="1"></label><button class="secondary" type="submit">Queue observation edit</button>
-            <label>Replay prior packet<select id="prior-packet"><option value="">Loading prior packets…</option></select></label><button class="secondary" id="replay-packet" type="button">Replay selected packet</button></form>
-          <form id="fault-form" class="panel tool-form"><h3>Schedule an equipment fault</h3><label>Unit<select id="fault-unit"></select></label>
-            <label>Fault<select id="fault-kind"><option value="cooling_degradation">Cooling degradation</option><option value="cool1_failure">Low cooling stage failure</option><option value="cool2_failure">High cooling stage failure</option><option value="heating_degradation">Heating degradation</option><option value="offline">Unit offline</option><option value="room_sensor_bias">Room sensor bias</option><option value="supply_sensor_bias">Supply sensor bias</option><option value="clear">Clear faults</option></select></label>
-            <label>Magnitude<input id="fault-magnitude" type="number" step="0.05" value="0.15"></label><button class="secondary" type="submit">Schedule fault</button></form>
-          <form id="environment-form" class="panel tool-form"><h3>Change building conditions</h3><label>Power budget (kW)<input id="env-cap" type="number" min="0.1" step="0.5" value="20"></label><label>Outdoor temperature (°F)<input id="env-outdoor" type="number" min="-60" max="150" step="1"></label><button class="secondary" type="submit">Schedule change</button><small>Changes apply at the next simulation interval.</small></form>
+          <form id="override-form" class="panel tool-form"><h3>Change a sensor observation</h3><p class="subtle">Observation only: agents receive an edited reading. The physical room temperature is unchanged.</p><label>Unit<select id="override-unit"></select></label>
+            <label>Room temperature (°F)<input id="override-temp" placeholder="Leave blank to keep current" type="number" min="-60" max="165" step="0.1"></label>
+            <label>Reported equipment setting<select id="override-mode"><option>OFF</option><option>FAN</option><option>COOL1</option><option>COOL2</option><option>HEAT1</option><option>HEAT2</option></select></label>
+            <label>Upcoming sensor readings<input id="override-repeats" type="number" min="1" max="240" value="1"></label><button class="secondary" type="submit">Queue observation edit</button>
+            <label>Replay a saved observation<select id="prior-packet"><option value="">Loading prior packets…</option></select></label><button class="secondary" id="replay-packet" type="button">Replay selected reading</button></form>
+
+
+
+
         </div>
+
         <article class="panel table-panel export-panel"><h3>Export current run evidence</h3><p class="subtle">Download telemetry, equipment actions, agent messages, diagnostic events, and summary metrics from MongoDB-backed history.</p><button id="download-export" class="primary">Download JSON export</button></article>
       </section>
-      <footer>One five-minute simulator interval advances only when requested. This demonstration uses one shared backend run.</footer>
+      <footer>Synthetic building simulation · Five minutes per step · One shared live run · Agent outcomes are shown only when recorded.</footer>
     </main>
     <script src="./config.js"></script><script src="./app.js" type="module"></script>
   </body>

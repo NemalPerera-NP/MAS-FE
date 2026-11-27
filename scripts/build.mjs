@@ -28,14 +28,19 @@ for (const file of [".env", ".env.local"]) {
   catch (error) { if (error.code !== "ENOENT") throw error; }
 }
 
+const hostedBuild = process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
 const apiUrl = process.env.VITE_API_URL || localEnv.VITE_API_URL ||
-  (process.env.NODE_ENV === "production" || process.env.VERCEL === "1" ? "" : "http://127.0.0.1:8000");
+  (hostedBuild ? "" : "http://127.0.0.1:8000");
 if (!apiUrl) throw new Error("Set VITE_API_URL to the deployed FastAPI base URL before building for production.");
 let parsed;
 try { parsed = new URL(apiUrl); }
 catch { throw new Error("VITE_API_URL must be a complete http:// or https:// URL."); }
 if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
   throw new Error("VITE_API_URL must be a public http:// or https:// origin without credentials, query, or fragment.");
+}
+
+if (hostedBuild && parsed.protocol !== "https:") {
+  throw new Error("VITE_API_URL must use HTTPS for a hosted build.");
 }
 
 await rm(output, { recursive: true, force: true });

@@ -1,0 +1,6 @@
+export function interventionTableMarkup(interventions, escapeHtml) {
+  if (!interventions?.length) return '<p class="subtle">No changes scheduled yet. Try an occupancy or environment change, then advance one step.</p>';
+  return `<table><thead><tr><th>Type</th><th>Target</th><th>Status</th><th>Applies at</th><th>Applied result</th><th>Outcome</th></tr></thead><tbody>${interventions.map(item =>
+    `<tr><td>${escapeHtml(item.kind==="telemetry"?"Sensor observation":item.kind==="fault"?"Equipment health":"Building environment")}<details><summary>Requested change</summary><pre>${escapeHtml(JSON.stringify(item.details||{},null,2))}</pre></details></td><td>${escapeHtml(Array.isArray(item.target) ? item.target.join(", ") : item.target)}</td><td><span class="status-pill status-${escapeHtml(String(item.status).toLowerCase())}">${escapeHtml(item.status)}</span></td><td>${escapeHtml(Number(item.requestedStep)*5)} min · step ${escapeHtml(item.requestedStep)}</td><td>${item.appliedStep==null?"—":`${escapeHtml((Number(item.appliedStep)+1)*5)} min · step ${escapeHtml(item.appliedStep)}`}</td><td>${escapeHtml(item.outcome || item.rejectionReason || "—")}</td></tr>`
+  ).join("")}</tbody></table>`;
+}
